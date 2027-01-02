@@ -1,0 +1,69 @@
+/*
+var [ fodder | nop | Single D Shape | 0 ]
+var [ CenRad | dbl | Diameter | 3]
+var [ ProfWid | dbl | Width | 1.0]
+var [ orient | dbl | Orientation | 0.0]
+var [ dir | combo | Direction | 0 | #0;CW | #1;CCW]
+var [ fodder | nop | Center Location | 0 ]
+var [ RefPt_x | dbl | X Center | 0.0]
+var [ RefPt_y | dbl | Y Center | 0.0]
+BEGIN_MACRO
+*/
+import Weng.System.*;
+import Weng.Geometry.*;
+import Weng.Modeler.*;
+
+
+public class SL_9112 implements WengMacro
+{
+	// This method is called via the Regenerate button.
+	public void main()
+	{
+		Execute();
+	}
+
+
+	// This method is called via the Regenerate button.
+	static public void Execute()
+	{
+		try
+		{
+			double rad = VarSys.DblGet("CenRad" ) / 2;
+			double wid = VarSys.DblGet("ProfWid" );
+			double dy = rad - wid;
+			double dx = Math.sqrt( (rad * rad) - (dy * dy) );
+
+			double orient = VarSys.DblGet("orient" );
+			double xc = VarSys.DblGet("RefPt_x" );
+			double yc = VarSys.DblGet("RefPt_y" );
+
+			int dir = VarSys.IntGet("dir", 0);
+			dir = ((dir == 0) ? Const.CW : Const.CCW);
+
+			Point ptA = new Point( (xc + dx), (yc + dy), 0. );
+			Point ptB = new Point( (xc - dx), (yc + dy), 0. );
+			Point pc  = new Point( xc, yc, 0. );
+
+			DbProfile dbProfile = new DbProfile();
+			dbProfile.Append( new DbLine( ptA, ptB ) );
+			dbProfile.Append( new DbArc( ptB, ptA, pc, Const.CW ) );
+
+			Selector.StateSave();
+			Selector.All( true );
+			Selector.Add( dbProfile );
+			Editor.Rotate( xc, yc, orient, 0 );
+			Selector.StateRestore();
+
+			if(dir == 1)
+			{
+				dbProfile.Reverse();
+			}
+
+		}
+		catch (Exception e)
+		{
+			ExceptionPrinter.StackTracePrint( e );
+		}
+	}
+}
+
